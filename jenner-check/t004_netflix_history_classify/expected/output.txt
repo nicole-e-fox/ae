@@ -1,0 +1,30 @@
+                                 Netflix Top 10 TV Series Viewed (All Available Users)                                 1
+                                                                                   08:36 Sunday, December 13, 2026
+                                          October 10, 2017 -        May 6, 2020
+
+                                                   The FREQ Procedure
+
+                                               Top Categories or 'Other'
+
+                                                                        Cumulative    Cumulative
+                       topCat                  Frequency     Percent     Frequency      Percent
+                       -------------------------------------------------------------------------
+                       Friends                        5       41.67             5        41.67
+                       Cheers                         3       25.00             8        66.67
+                       Gilmore Girls                  2       16.67            10        83.33
+                       Parks and Recreation           2       16.67            12       100.00
+
+                                Netflix Top 10 Movie Titles Viewed (All Available Users)                               2
+                                                                                   08:36 Sunday, December 13, 2026
+                                                       By Profile
+
+                                                   The FREQ Procedure
+
+                                               Top Categories or 'Other'
+
+                                                                     Cumulative    Cumulative
+                          topCat            Frequency     Percent     Frequency      Percent
+                          -------------------------------------------------------------------
+                          Roma                     3       60.00             3        60.00
+                          Marriage Story           1       20.00             4        80.00
+                          The Irishman             1       20.00             5       100.00

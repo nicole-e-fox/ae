@@ -1,0 +1,63 @@
+Customer Summary                                                                   08:35 Sunday, December 13, 2026     1
+(Sorted by Lifetime Spend)
+
+                         Average
+                        Spending
+                           by
+                        Customer
+             Sum of       in a
+Customer    Customer     60-Day
+   ID         Spend       Perid
+
+    2        $382.00     $120.55
+    1        $194.00      $83.86
+    3         $99.00      $81.00
+
+
+Transaction History                                                                08:35 Sunday, December 13, 2026     2
+
+---------------------------------------------------- Customer ID=1 -----------------------------------------------------
+
+                               Rolling
+                               60 Day
+Transaction    Transaction    Customer
+    Date          Amount        Spend
+
+ 01JAN2010          50            50
+ 11JAN2010          15            65
+ 21JAN2010          13            78
+ 01FEB2010          16            94
+ 01MAR2010          75           169
+ 01APR2010          15           106
+ 01MAY2010          10            25
+
+---------------------------------------------------- Customer ID=2 -----------------------------------------------------
+
+                               Rolling
+                               60 Day
+Transaction    Transaction    Customer
+    Date          Amount        Spend
+
+ 01JAN2010         105           105
+ 11JAN2010          15           120
+ 21JAN2010          13           133
+ 01MAR2010          20           153
+ 11MAR2010          60           108
+ 04APR2010           6            86
+ 11APR2010          20           106
+ 01MAY2010          23           109
+ 04MAY2010          45           154
+ 01JUN2010          15           109
+ 11JUN2010          60           143
+
+---------------------------------------------------- Customer ID=3 -----------------------------------------------------
+
+                               Rolling
+                               60 Day
+Transaction    Transaction    Customer
+    Date          Amount        Spend
+
+ 01FEB2010          60           60
+ 11FEB2010          24           84
+ 13FEB2010          15           99
+

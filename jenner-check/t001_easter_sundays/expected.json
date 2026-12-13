@@ -1,0 +1,17 @@
+{
+  "_captured_at": "2026-12-13T08:35:56.919447Z",
+  "_captured_run_id": "r_03cceeace6544d3d8b3cac5521afbb20",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "# of Sundays by Month: March=22 versus April=78"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

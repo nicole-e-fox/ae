@@ -1,0 +1,617 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* stand-in viewing-history CSVs (Title,Date) for the script's FILENAMEs to read */
+5          filename mk "NetflixViewingHistory_Z.csv";
+NOTE: Fileref MK assigned to NetflixViewingHistory_Z.csv.
+6          data _null_;
+7            file mk;
+8            put 'Title,Date';
+9            put '"Friends: Season 1: The One With the Pilot",1/5/2019';
+10           put '"Friends: Season 1: The One With the Sonogram",1/5/2019';
+11           put '"Friends: Season 2: The One With the List",3/9/2019';
+12           put '"The Irishman",6/11/2019';
+13           put '"Cheers: Season 3: Showdown",8/14/2019';
+14           put '"Stranger Things: Season 3 (Trailer)",7/1/2019';
+15         run;
+NOTE: Writing to fileref mk (/tmp/work/r_ed4ed5248e7544748926ea7c29d31e31/NetflixViewingHistory_Z.csv)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+16         filename mk "NetflixViewingHistory_J.csv";
+NOTE: Fileref MK assigned to NetflixViewingHistory_J.csv.
+17         data _null_;
+18           file mk;
+19           put 'Title,Date';
+20           put '"Cheers: Season 3: Showdown",2/2/2020';
+21           put '"Cheers: Season 3: Fortune and Mens Weight",2/2/2020';
+22           put '"Roma",4/18/2020';
+23           put '"Friends: Season 4: The One With the Jellyfish",5/6/2020';
+24         run;
+NOTE: Writing to fileref mk (/tmp/work/r_ed4ed5248e7544748926ea7c29d31e31/NetflixViewingHistory_J.csv)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+25         filename mk "NetflixViewingHistory_X.csv";
+NOTE: Fileref MK assigned to NetflixViewingHistory_X.csv.
+26         data _null_;
+27           file mk;
+28           put 'Title,Date';
+29           put '"Gilmore Girls: Season 1: Pilot",9/12/2018';
+30           put '"Gilmore Girls: Season 1: The Deer Hunters",9/12/2018';
+31           put '"Roma",12/25/2018';
+32           put '"Marriage Story",11/20/2019';
+33         run;
+NOTE: Writing to fileref mk (/tmp/work/r_ed4ed5248e7544748926ea7c29d31e31/NetflixViewingHistory_X.csv)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+34         filename mk "NetflixViewingHistory_L.csv";
+NOTE: Fileref MK assigned to NetflixViewingHistory_L.csv.
+35         data _null_;
+36           file mk;
+37           put 'Title,Date';
+38           put '"Parks and Recreation: Season 2: Hunting Trip",10/10/2017';
+39           put '"Parks and Recreation: Season 2: Greg Pikitis",10/10/2017';
+40           put '"Friends: Season 1: The One With the Pilot",10/11/2017';
+41           put '"Roma",1/1/2019';
+42         run;
+NOTE: Writing to fileref mk (/tmp/work/r_ed4ed5248e7544748926ea7c29d31e31/NetflixViewingHistory_L.csv)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+43
+44         options spool mprint;
+45
+46         FILENAME R1 'NetflixViewingHistory_Z.csv';
+NOTE: Fileref R1 assigned to NetflixViewingHistory_Z.csv.
+47         FILENAME R2 'NetflixViewingHistory_J.csv';
+NOTE: Fileref R2 assigned to NetflixViewingHistory_J.csv.
+48         FILENAME R3 'NetflixViewingHistory_X.csv';
+NOTE: Fileref R3 assigned to NetflixViewingHistory_X.csv.
+49         FILENAME R4 'NetflixViewingHistory_L.csv';
+NOTE: Fileref R4 assigned to NetflixViewingHistory_L.csv.
+50
+51         proc format;
+52              value wkend  0='Weekday'
+53                           1='Weekend';
+54         run;
+NOTE: Format WKEND has been output.
+NOTE: PROCEDURE FORMAT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+55
+56         %macro rdData(profile=,infile=);
+57         data &profile. (keep= obs profile2 year date weekend contenttype
+58                         title seriestitle season volumenum chapternum episodetitle episodenum partnum
+59                         rename=(profile2=profile));
+60              retain obs profile year date weekend contentType title series season;
+61              length title $ 100 date 8
+62                 profile $ 40 season $8 part $8 volume $8;
+63              format date date9.;
+64              infile &infile. dlm=',' dsd filename=in firstobs=2 truncover ;
+65              input title date:??anydtdte.;
+66              if date^=. and title ^="";
+67
+68              *save row information for sorting;
+69              obs=_N_;
+70
+71              *create year and weekend variables for analysis;
+72              year=year(date);
+73              dayofweek=put(date,weekday.);
+74              if dayofweek in (2,3,4,5,6) then weekendFlag=0;
+75              else weekendFlag=1;
+76              weekend=put(weekendFlag,wkend.);
+77
+78              *create profile nickname;
+79              profile=scan(in,-1,'\/');
+80              profile2=substr(scan(profile,2,'_'),1,1);
+81
+82              *examine contents of string for parsing;
+83              coloncheck=countc(title,':');
+84              trailerFlag=0;
+85              if indexw(propcase(title),'(Trailer)') then trailerFlag=1;
+86              seasonIndex=indexw(propcase(title),'Season ');
+87              episodeIndex=indexw(propcase(title),'Episode ');
+88              volumeIndex=indexw(propcase(title),'Volume ');
+89              partIndex=indexw(propcase(title),'Part ');
+90              chapterIndex=indexw(propcase(title),'Chapter ');
+91
+92              *classify content-type;
+93              if trailerFlag > 0 and seasonIndex > 0 then contentType='Series Trailer';
+94              if trailerFlag > 0 and coloncheck = 0 then contentType='Movie Trailer';
+95              if trailerFlag = 0 and coloncheck <=1 then contentType='Movie';
+96              if trailerFlag = 0 and seasonIndex > 0 then contentType='Series';
+97              if trailerFlag = 0 and volumeIndex > 0 then contentType='Series';
+98              if trailerFlag = 0 and partIndex > 0 then contentType='Series';
+99
+100             *create serial-specific content;
+101             if contentType in('Series','Series Trailer') then seriesTitle=scan(title,1,':');
+102             else seriesTitle='';
+103
+104             if seasonIndex > 0 then season=compress(substr(title,seasonIndex+7,15),,'p');
+105             else season='';  season=scan(season,1,' ');
+106
+107             if volumeIndex > 0 then volumenum=compress(substr(title,volumeIndex+7,8),,'p');
+108             else volumenum='';  volumenum=scan(volumenum,1,' ');
+109
+110             if chapterIndex > 0 then chapternum=compress(substr(title,chapterIndex+7,15),',:');
+111             else chapternum='';      chapternum=scan(chapternum,1,' ');
+112
+113             if episodeIndex > 0 then episodenum=compress(substr(title,episodeIndex+7,15),'123456789I','k');
+114             else episodenum=''; episodenum=scan(episodenum,1,' ');
+115
+116             if contentType in('Series','Series Trailer') and coloncheck=2 then
+117                episodeTitle=scan(title,3,':');
+118
+119             if contentType in('Series','Series Trailer') and coloncheck=3 then
+120                episodeTitle=scan(title,3,':');
+121
+122             if partIndex > 1 then partnum=compress(substr(title,partIndex+5,8),,'p');
+123             else partnum='';  partnum=scan(partnum,1,' ');
+124        run;
+125        %mend;
+126        %rdData(profile=Z,infile=R1);
+MPRINT(RDDATA):   data Z (keep= obs profile2 year date weekend contenttype title seriestitle season volumenum chapternum episodetitle episodenum partnum rename=(profile2=profile));
+MPRINT(RDDATA):   retain obs profile year date weekend contentType title series season;
+MPRINT(RDDATA):   length title $ 100 date 8 profile $ 40 season $8 part $8 volume $8;
+MPRINT(RDDATA):   format date date9.;
+MPRINT(RDDATA):   infile R1 dlm=',' dsd filename=in firstobs=2 truncover ;
+MPRINT(RDDATA):   input title date:??anydtdte.;
+MPRINT(RDDATA):   if date^=. and title ^="";
+MPRINT(RDDATA):   *save row information for sorting;
+MPRINT(RDDATA):   obs=_N_;
+MPRINT(RDDATA):   *create year and weekend variables for analysis;
+MPRINT(RDDATA):   year=year(date);
+MPRINT(RDDATA):   dayofweek=put(date,weekday.);
+MPRINT(RDDATA):   if dayofweek in (2,3,4,5,6) then weekendFlag=0;
+MPRINT(RDDATA):   else weekendFlag=1;
+MPRINT(RDDATA):   weekend=put(weekendFlag,wkend.);
+MPRINT(RDDATA):   *create profile nickname;
+MPRINT(RDDATA):   profile=scan(in,-1,'\/');
+MPRINT(RDDATA):   profile2=substr(scan(profile,2,'_'),1,1);
+MPRINT(RDDATA):   *examine contents of string for parsing;
+MPRINT(RDDATA):   coloncheck=countc(title,':');
+MPRINT(RDDATA):   trailerFlag=0;
+MPRINT(RDDATA):   if indexw(propcase(title),'(Trailer)') then trailerFlag=1;
+MPRINT(RDDATA):   seasonIndex=indexw(propcase(title),'Season ');
+MPRINT(RDDATA):   episodeIndex=indexw(propcase(title),'Episode ');
+MPRINT(RDDATA):   volumeIndex=indexw(propcase(title),'Volume ');
+MPRINT(RDDATA):   partIndex=indexw(propcase(title),'Part ');
+MPRINT(RDDATA):   chapterIndex=indexw(propcase(title),'Chapter ');
+MPRINT(RDDATA):   *classify content-type;
+MPRINT(RDDATA):   if trailerFlag > 0 and seasonIndex > 0 then contentType='Series Trailer';
+MPRINT(RDDATA):   if trailerFlag > 0 and coloncheck = 0 then contentType='Movie Trailer';
+MPRINT(RDDATA):   if trailerFlag = 0 and coloncheck <=1 then contentType='Movie';
+MPRINT(RDDATA):   if trailerFlag = 0 and seasonIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   if trailerFlag = 0 and volumeIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   if trailerFlag = 0 and partIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   *create serial-specific content;
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') then seriesTitle=scan(title,1,':');
+MPRINT(RDDATA):   else seriesTitle='';
+MPRINT(RDDATA):   if seasonIndex > 0 then season=compress(substr(title,seasonIndex+7,15),,'p');
+MPRINT(RDDATA):   else season='';
+MPRINT(RDDATA):   season=scan(season,1,' ');
+MPRINT(RDDATA):   if volumeIndex > 0 then volumenum=compress(substr(title,volumeIndex+7,8),,'p');
+MPRINT(RDDATA):   else volumenum='';
+MPRINT(RDDATA):   volumenum=scan(volumenum,1,' ');
+MPRINT(RDDATA):   if chapterIndex > 0 then chapternum=compress(substr(title,chapterIndex+7,15),',:');
+MPRINT(RDDATA):   else chapternum='';
+MPRINT(RDDATA):   chapternum=scan(chapternum,1,' ');
+MPRINT(RDDATA):   if episodeIndex > 0 then episodenum=compress(substr(title,episodeIndex+7,15),'123456789I','k');
+MPRINT(RDDATA):   else episodenum='';
+MPRINT(RDDATA):   episodenum=scan(episodenum,1,' ');
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') and coloncheck=2 then episodeTitle=scan(title,3,':');
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') and coloncheck=3 then episodeTitle=scan(title,3,':');
+MPRINT(RDDATA):   if partIndex > 1 then partnum=compress(substr(title,partIndex+5,8),,'p');
+MPRINT(RDDATA):   else partnum='';
+MPRINT(RDDATA):   partnum=scan(partnum,1,' ');
+MPRINT(RDDATA):   run;
+NOTE: Variable part is uninitialized.
+NOTE: Variable volume is uninitialized.
+NOTE: Variable series is uninitialized.
+NOTE: Reading from fileref R1 (NetflixViewingHistory_Z.csv)
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: 6 records were read from the infile R1.
+NOTE: The data set WORK.Z has 6 observations and 14 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+127        %rdData(profile=J,infile=R2);
+MPRINT(RDDATA):   data J (keep= obs profile2 year date weekend contenttype title seriestitle season volumenum chapternum episodetitle episodenum partnum rename=(profile2=profile));
+MPRINT(RDDATA):   retain obs profile year date weekend contentType title series season;
+MPRINT(RDDATA):   length title $ 100 date 8 profile $ 40 season $8 part $8 volume $8;
+MPRINT(RDDATA):   format date date9.;
+MPRINT(RDDATA):   infile R2 dlm=',' dsd filename=in firstobs=2 truncover ;
+MPRINT(RDDATA):   input title date:??anydtdte.;
+MPRINT(RDDATA):   if date^=. and title ^="";
+MPRINT(RDDATA):   *save row information for sorting;
+MPRINT(RDDATA):   obs=_N_;
+MPRINT(RDDATA):   *create year and weekend variables for analysis;
+MPRINT(RDDATA):   year=year(date);
+MPRINT(RDDATA):   dayofweek=put(date,weekday.);
+MPRINT(RDDATA):   if dayofweek in (2,3,4,5,6) then weekendFlag=0;
+MPRINT(RDDATA):   else weekendFlag=1;
+MPRINT(RDDATA):   weekend=put(weekendFlag,wkend.);
+MPRINT(RDDATA):   *create profile nickname;
+MPRINT(RDDATA):   profile=scan(in,-1,'\/');
+MPRINT(RDDATA):   profile2=substr(scan(profile,2,'_'),1,1);
+MPRINT(RDDATA):   *examine contents of string for parsing;
+MPRINT(RDDATA):   coloncheck=countc(title,':');
+MPRINT(RDDATA):   trailerFlag=0;
+MPRINT(RDDATA):   if indexw(propcase(title),'(Trailer)') then trailerFlag=1;
+MPRINT(RDDATA):   seasonIndex=indexw(propcase(title),'Season ');
+MPRINT(RDDATA):   episodeIndex=indexw(propcase(title),'Episode ');
+MPRINT(RDDATA):   volumeIndex=indexw(propcase(title),'Volume ');
+MPRINT(RDDATA):   partIndex=indexw(propcase(title),'Part ');
+MPRINT(RDDATA):   chapterIndex=indexw(propcase(title),'Chapter ');
+MPRINT(RDDATA):   *classify content-type;
+MPRINT(RDDATA):   if trailerFlag > 0 and seasonIndex > 0 then contentType='Series Trailer';
+MPRINT(RDDATA):   if trailerFlag > 0 and coloncheck = 0 then contentType='Movie Trailer';
+MPRINT(RDDATA):   if trailerFlag = 0 and coloncheck <=1 then contentType='Movie';
+MPRINT(RDDATA):   if trailerFlag = 0 and seasonIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   if trailerFlag = 0 and volumeIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   if trailerFlag = 0 and partIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   *create serial-specific content;
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') then seriesTitle=scan(title,1,':');
+MPRINT(RDDATA):   else seriesTitle='';
+MPRINT(RDDATA):   if seasonIndex > 0 then season=compress(substr(title,seasonIndex+7,15),,'p');
+MPRINT(RDDATA):   else season='';
+MPRINT(RDDATA):   season=scan(season,1,' ');
+MPRINT(RDDATA):   if volumeIndex > 0 then volumenum=compress(substr(title,volumeIndex+7,8),,'p');
+MPRINT(RDDATA):   else volumenum='';
+MPRINT(RDDATA):   volumenum=scan(volumenum,1,' ');
+MPRINT(RDDATA):   if chapterIndex > 0 then chapternum=compress(substr(title,chapterIndex+7,15),',:');
+MPRINT(RDDATA):   else chapternum='';
+MPRINT(RDDATA):   chapternum=scan(chapternum,1,' ');
+MPRINT(RDDATA):   if episodeIndex > 0 then episodenum=compress(substr(title,episodeIndex+7,15),'123456789I','k');
+MPRINT(RDDATA):   else episodenum='';
+MPRINT(RDDATA):   episodenum=scan(episodenum,1,' ');
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') and coloncheck=2 then episodeTitle=scan(title,3,':');
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') and coloncheck=3 then episodeTitle=scan(title,3,':');
+MPRINT(RDDATA):   if partIndex > 1 then partnum=compress(substr(title,partIndex+5,8),,'p');
+MPRINT(RDDATA):   else partnum='';
+MPRINT(RDDATA):   partnum=scan(partnum,1,' ');
+MPRINT(RDDATA):   run;
+NOTE: Variable part is uninitialized.
+NOTE: Variable volume is uninitialized.
+NOTE: Variable series is uninitialized.
+NOTE: Reading from fileref R2 (NetflixViewingHistory_J.csv)
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: 4 records were read from the infile R2.
+NOTE: The data set WORK.J has 4 observations and 14 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+128        %rdData(profile=X,infile=R3);
+MPRINT(RDDATA):   data X (keep= obs profile2 year date weekend contenttype title seriestitle season volumenum chapternum episodetitle episodenum partnum rename=(profile2=profile));
+MPRINT(RDDATA):   retain obs profile year date weekend contentType title series season;
+MPRINT(RDDATA):   length title $ 100 date 8 profile $ 40 season $8 part $8 volume $8;
+MPRINT(RDDATA):   format date date9.;
+MPRINT(RDDATA):   infile R3 dlm=',' dsd filename=in firstobs=2 truncover ;
+MPRINT(RDDATA):   input title date:??anydtdte.;
+MPRINT(RDDATA):   if date^=. and title ^="";
+MPRINT(RDDATA):   *save row information for sorting;
+MPRINT(RDDATA):   obs=_N_;
+MPRINT(RDDATA):   *create year and weekend variables for analysis;
+MPRINT(RDDATA):   year=year(date);
+MPRINT(RDDATA):   dayofweek=put(date,weekday.);
+MPRINT(RDDATA):   if dayofweek in (2,3,4,5,6) then weekendFlag=0;
+MPRINT(RDDATA):   else weekendFlag=1;
+MPRINT(RDDATA):   weekend=put(weekendFlag,wkend.);
+MPRINT(RDDATA):   *create profile nickname;
+MPRINT(RDDATA):   profile=scan(in,-1,'\/');
+MPRINT(RDDATA):   profile2=substr(scan(profile,2,'_'),1,1);
+MPRINT(RDDATA):   *examine contents of string for parsing;
+MPRINT(RDDATA):   coloncheck=countc(title,':');
+MPRINT(RDDATA):   trailerFlag=0;
+MPRINT(RDDATA):   if indexw(propcase(title),'(Trailer)') then trailerFlag=1;
+MPRINT(RDDATA):   seasonIndex=indexw(propcase(title),'Season ');
+MPRINT(RDDATA):   episodeIndex=indexw(propcase(title),'Episode ');
+MPRINT(RDDATA):   volumeIndex=indexw(propcase(title),'Volume ');
+MPRINT(RDDATA):   partIndex=indexw(propcase(title),'Part ');
+MPRINT(RDDATA):   chapterIndex=indexw(propcase(title),'Chapter ');
+MPRINT(RDDATA):   *classify content-type;
+MPRINT(RDDATA):   if trailerFlag > 0 and seasonIndex > 0 then contentType='Series Trailer';
+MPRINT(RDDATA):   if trailerFlag > 0 and coloncheck = 0 then contentType='Movie Trailer';
+MPRINT(RDDATA):   if trailerFlag = 0 and coloncheck <=1 then contentType='Movie';
+MPRINT(RDDATA):   if trailerFlag = 0 and seasonIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   if trailerFlag = 0 and volumeIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   if trailerFlag = 0 and partIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   *create serial-specific content;
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') then seriesTitle=scan(title,1,':');
+MPRINT(RDDATA):   else seriesTitle='';
+MPRINT(RDDATA):   if seasonIndex > 0 then season=compress(substr(title,seasonIndex+7,15),,'p');
+MPRINT(RDDATA):   else season='';
+MPRINT(RDDATA):   season=scan(season,1,' ');
+MPRINT(RDDATA):   if volumeIndex > 0 then volumenum=compress(substr(title,volumeIndex+7,8),,'p');
+MPRINT(RDDATA):   else volumenum='';
+MPRINT(RDDATA):   volumenum=scan(volumenum,1,' ');
+MPRINT(RDDATA):   if chapterIndex > 0 then chapternum=compress(substr(title,chapterIndex+7,15),',:');
+MPRINT(RDDATA):   else chapternum='';
+MPRINT(RDDATA):   chapternum=scan(chapternum,1,' ');
+MPRINT(RDDATA):   if episodeIndex > 0 then episodenum=compress(substr(title,episodeIndex+7,15),'123456789I','k');
+MPRINT(RDDATA):   else episodenum='';
+MPRINT(RDDATA):   episodenum=scan(episodenum,1,' ');
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') and coloncheck=2 then episodeTitle=scan(title,3,':');
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') and coloncheck=3 then episodeTitle=scan(title,3,':');
+MPRINT(RDDATA):   if partIndex > 1 then partnum=compress(substr(title,partIndex+5,8),,'p');
+MPRINT(RDDATA):   else partnum='';
+MPRINT(RDDATA):   partnum=scan(partnum,1,' ');
+MPRINT(RDDATA):   run;
+NOTE: Variable part is uninitialized.
+NOTE: Variable volume is uninitialized.
+NOTE: Variable series is uninitialized.
+NOTE: Reading from fileref R3 (NetflixViewingHistory_X.csv)
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: 4 records were read from the infile R3.
+NOTE: The data set WORK.X has 4 observations and 14 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+129        %rdData(profile=L,infile=R4);
+MPRINT(RDDATA):   data L (keep= obs profile2 year date weekend contenttype title seriestitle season volumenum chapternum episodetitle episodenum partnum rename=(profile2=profile));
+MPRINT(RDDATA):   retain obs profile year date weekend contentType title series season;
+MPRINT(RDDATA):   length title $ 100 date 8 profile $ 40 season $8 part $8 volume $8;
+MPRINT(RDDATA):   format date date9.;
+MPRINT(RDDATA):   infile R4 dlm=',' dsd filename=in firstobs=2 truncover ;
+MPRINT(RDDATA):   input title date:??anydtdte.;
+MPRINT(RDDATA):   if date^=. and title ^="";
+MPRINT(RDDATA):   *save row information for sorting;
+MPRINT(RDDATA):   obs=_N_;
+MPRINT(RDDATA):   *create year and weekend variables for analysis;
+MPRINT(RDDATA):   year=year(date);
+MPRINT(RDDATA):   dayofweek=put(date,weekday.);
+MPRINT(RDDATA):   if dayofweek in (2,3,4,5,6) then weekendFlag=0;
+MPRINT(RDDATA):   else weekendFlag=1;
+MPRINT(RDDATA):   weekend=put(weekendFlag,wkend.);
+MPRINT(RDDATA):   *create profile nickname;
+MPRINT(RDDATA):   profile=scan(in,-1,'\/');
+MPRINT(RDDATA):   profile2=substr(scan(profile,2,'_'),1,1);
+MPRINT(RDDATA):   *examine contents of string for parsing;
+MPRINT(RDDATA):   coloncheck=countc(title,':');
+MPRINT(RDDATA):   trailerFlag=0;
+MPRINT(RDDATA):   if indexw(propcase(title),'(Trailer)') then trailerFlag=1;
+MPRINT(RDDATA):   seasonIndex=indexw(propcase(title),'Season ');
+MPRINT(RDDATA):   episodeIndex=indexw(propcase(title),'Episode ');
+MPRINT(RDDATA):   volumeIndex=indexw(propcase(title),'Volume ');
+MPRINT(RDDATA):   partIndex=indexw(propcase(title),'Part ');
+MPRINT(RDDATA):   chapterIndex=indexw(propcase(title),'Chapter ');
+MPRINT(RDDATA):   *classify content-type;
+MPRINT(RDDATA):   if trailerFlag > 0 and seasonIndex > 0 then contentType='Series Trailer';
+MPRINT(RDDATA):   if trailerFlag > 0 and coloncheck = 0 then contentType='Movie Trailer';
+MPRINT(RDDATA):   if trailerFlag = 0 and coloncheck <=1 then contentType='Movie';
+MPRINT(RDDATA):   if trailerFlag = 0 and seasonIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   if trailerFlag = 0 and volumeIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   if trailerFlag = 0 and partIndex > 0 then contentType='Series';
+MPRINT(RDDATA):   *create serial-specific content;
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') then seriesTitle=scan(title,1,':');
+MPRINT(RDDATA):   else seriesTitle='';
+MPRINT(RDDATA):   if seasonIndex > 0 then season=compress(substr(title,seasonIndex+7,15),,'p');
+MPRINT(RDDATA):   else season='';
+MPRINT(RDDATA):   season=scan(season,1,' ');
+MPRINT(RDDATA):   if volumeIndex > 0 then volumenum=compress(substr(title,volumeIndex+7,8),,'p');
+MPRINT(RDDATA):   else volumenum='';
+MPRINT(RDDATA):   volumenum=scan(volumenum,1,' ');
+MPRINT(RDDATA):   if chapterIndex > 0 then chapternum=compress(substr(title,chapterIndex+7,15),',:');
+MPRINT(RDDATA):   else chapternum='';
+MPRINT(RDDATA):   chapternum=scan(chapternum,1,' ');
+MPRINT(RDDATA):   if episodeIndex > 0 then episodenum=compress(substr(title,episodeIndex+7,15),'123456789I','k');
+MPRINT(RDDATA):   else episodenum='';
+MPRINT(RDDATA):   episodenum=scan(episodenum,1,' ');
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') and coloncheck=2 then episodeTitle=scan(title,3,':');
+MPRINT(RDDATA):   if contentType in('Series','Series Trailer') and coloncheck=3 then episodeTitle=scan(title,3,':');
+MPRINT(RDDATA):   if partIndex > 1 then partnum=compress(substr(title,partIndex+5,8),,'p');
+MPRINT(RDDATA):   else partnum='';
+MPRINT(RDDATA):   partnum=scan(partnum,1,' ');
+MPRINT(RDDATA):   run;
+NOTE: Variable part is uninitialized.
+NOTE: Variable volume is uninitialized.
+NOTE: Variable series is uninitialized.
+NOTE: Reading from fileref R4 (NetflixViewingHistory_L.csv)
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+
+NOTE: 4 records were read from the infile R4.
+NOTE: The data set WORK.L has 4 observations and 14 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+130        data viewing;
+131             set Z J X L;
+132             *clean up profiles;
+133             if profile in('J','Z') then do;
+134                profile='JEZ';
+135             end;
+136
+137        run;
+
+NOTE: There were 6 observations read from the data set WORK.Z.
+NOTE: There were 4 observations read from the data set WORK.J.
+NOTE: There were 4 observations read from the data set WORK.X.
+NOTE: There were 4 observations read from the data set WORK.L.
+NOTE: The data set WORK.VIEWING has 18 observations and 14 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+138
+139
+140
+141        proc sql;
+142             create table BingeTVEvents as
+143             select profile, year, date, weekend, seriestitle, count (seriestitle) as seriesN
+144             from viewing
+145             where contentType='Series'
+146             group by  profile, year, date, weekend, seriestitle
+147             having seriesN > 1;
+148        quit;
+NOTE: Table WORK.BINGETVEVENTS created, with 4 rows and 6 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+149
+150
+151        proc sql;
+152             create table viewing2 as
+153             select a.*,
+154                    case
+155                        when b.seriesN > 1 then 1
+156                        else 0
+157                    end as BingeEvent
+158            from viewing a
+159             left join bingetvevents b
+160             on a.profile=b.profile and a.date=b.date and a.seriestitle=b.seriestitle
+161             order by  profile, year, date, weekend, seriestitle, obs;
+162        quit;
+NOTE: Table WORK.VIEWING2 created, with 18 rows and 15 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+163
+164
+165        %let TopN = 10;
+166        %let VarName = seriesTitle;
+167        proc freq data=viewing2 (where=(contentType='Series')) ORDER=FREQ noprint;
+168             tables &VarName / out=TopOut;
+169        run;
+NOTE: The data set WORK.TOPOUT has 4 observations and 3 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+170
+171        data Other;      * keep the values for the Top categories. Use "Others" for the smaller categories ;
+172        	 set TopOut;
+173        	 label topCat = "Top Categories or 'Other'";
+174        	 topCat = &VarName;       * name of original categorical var ;
+175        	 if _n_ > &TopN then
+176        	     topCat = "Other";    * merge smaller categories ;
+177        	 if missing(&varname) then
+178        	     topCat = "Other";    * clean up ;
+179        run;
+
+NOTE: There were 4 observations read from the data set WORK.TOPOUT.
+NOTE: The data set WORK.OTHER has 4 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+180
+181        proc sql noprint;
+182             select min(date) format=worddate. into: startDate
+183             from viewing;
+184             select max(date) format=worddate. into: endDate
+185             from viewing;
+186        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+187
+188        title "Netflix Top 10 TV Series Viewed (All Available Users)" ;
+189        title2 "&startdate. - &endDate.";
+190
+191        proc freq data=Other ORDER=data;   * order by data and use WEIGHT statement for counts ;
+192          tables TopCat / plots=FreqPlot(scale=percent);
+193          weight Count;
+194        run;
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+195
+196        %let VarName = title;
+197        proc freq data=viewing2(where =(contentType='Movie')) ORDER=FREQ noprint;
+198             tables &VarName / out=TopOut;
+199        run;
+NOTE: The data set WORK.TOPOUT has 3 observations and 3 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+200
+201        data Other;      * keep the values for the Top categories. Use "Others" for the smaller categories ;
+202        	 set TopOut;
+203        	 label topCat = "Top Categories or 'Other'";
+204        	 topCat = &VarName;       * name of original categorical var ;
+205        	 if _n_ > &TopN then
+206        	     topCat = "Other";    * merge smaller categories ;
+207        	 if missing(&varname) then
+208        	     topCat = "Other";    * clean up ;
+209        run;
+
+NOTE: There were 3 observations read from the data set WORK.TOPOUT.
+NOTE: The data set WORK.OTHER has 3 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+210
+211        title "Netflix Top 10 Movie Titles Viewed (All Available Users)" ;
+212        title2 "By Profile";
+213        proc freq data=Other ORDER=data;   * order by data and use WEIGHT statement for counts ;
+214          tables TopCat / plots=FreqPlot(scale=percent);
+215          weight Count;
+216        run;
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+217        title; title2;
+218
+219        *clean up;
+220        proc datasets library=work kill nolist nodetails;
+221        run;
+NOTE: Deleting WORK.FORMATS (memtype=CATALOG).
+NOTE: Deleting WORK.BINGETVEVENTS (memtype=DATA).
+NOTE: Deleting WORK.J (memtype=DATA).
+NOTE: Deleting WORK.L (memtype=DATA).
+NOTE: Deleting WORK.OTHER (memtype=DATA).
+NOTE: Deleting WORK.TOPOUT (memtype=DATA).
+NOTE: Deleting WORK.VIEWING (memtype=DATA).
+NOTE: Deleting WORK.VIEWING2 (memtype=DATA).
+NOTE: Deleting WORK.X (memtype=DATA).
+NOTE: Deleting WORK.Z (memtype=DATA).
+NOTE: PROCEDURE DATASETS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

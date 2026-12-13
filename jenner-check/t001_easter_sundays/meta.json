@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_easter_sundays",
+  "source_file": "ae_20200709.sas",
+  "source_blob_sha": "9f39a0b732332ced35658972e42e537c16c1a307",
+  "source_commit": "f47d6a0cdfd8a33894eefac0301b0b7443f4dfd2",
+  "notes": "Counts Easter dates in March vs April, 1901-2000, via HOLIDAY('EASTER'). Unmodified."
+}
