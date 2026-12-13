@@ -1,0 +1,7 @@
+{
+  "bundle": "t003_rolling_60d_spend",
+  "source_file": "ae_20201118.sas",
+  "source_blob_sha": "7dd17b7d457aa6683e0799d4d78cde8549692ed1",
+  "source_commit": "f47d6a0cdfd8a33894eefac0301b0b7443f4dfd2",
+  "notes": "60-day rolling customer spend with PROC SQL self-join and PROC SUMMARY. Unmodified; data is inline in the script."
+}

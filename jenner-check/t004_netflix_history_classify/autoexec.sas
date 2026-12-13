@@ -1,0 +1,42 @@
+/* cap input rows for the captured run */
+options obs=100;
+
+/* stand-in viewing-history CSVs (Title,Date) for the script's FILENAMEs to read */
+filename mk "NetflixViewingHistory_Z.csv";
+data _null_;
+  file mk;
+  put 'Title,Date';
+  put '"Friends: Season 1: The One With the Pilot",1/5/2019';
+  put '"Friends: Season 1: The One With the Sonogram",1/5/2019';
+  put '"Friends: Season 2: The One With the List",3/9/2019';
+  put '"The Irishman",6/11/2019';
+  put '"Cheers: Season 3: Showdown",8/14/2019';
+  put '"Stranger Things: Season 3 (Trailer)",7/1/2019';
+run;
+filename mk "NetflixViewingHistory_J.csv";
+data _null_;
+  file mk;
+  put 'Title,Date';
+  put '"Cheers: Season 3: Showdown",2/2/2020';
+  put '"Cheers: Season 3: Fortune and Mens Weight",2/2/2020';
+  put '"Roma",4/18/2020';
+  put '"Friends: Season 4: The One With the Jellyfish",5/6/2020';
+run;
+filename mk "NetflixViewingHistory_X.csv";
+data _null_;
+  file mk;
+  put 'Title,Date';
+  put '"Gilmore Girls: Season 1: Pilot",9/12/2018';
+  put '"Gilmore Girls: Season 1: The Deer Hunters",9/12/2018';
+  put '"Roma",12/25/2018';
+  put '"Marriage Story",11/20/2019';
+run;
+filename mk "NetflixViewingHistory_L.csv";
+data _null_;
+  file mk;
+  put 'Title,Date';
+  put '"Parks and Recreation: Season 2: Hunting Trip",10/10/2017';
+  put '"Parks and Recreation: Season 2: Greg Pikitis",10/10/2017';
+  put '"Friends: Season 1: The One With the Pilot",10/11/2017';
+  put '"Roma",1/1/2019';
+run;

@@ -1,0 +1,7 @@
+{
+  "bundle": "t004_netflix_history_classify",
+  "source_file": "ae_20201201.sas",
+  "source_blob_sha": "c27fc2a55654c6758546f2b5b9c9e33dae5bc802",
+  "source_commit": "f47d6a0cdfd8a33894eefac0301b0b7443f4dfd2",
+  "notes": "Netflix viewing-history parsing/classification macro rdData plus top-10 PROC FREQ. FILENAME paths rewritten to local names; autoexec writes small stand-in CSVs (18 rows)."
+}

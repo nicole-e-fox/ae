@@ -1,0 +1,20 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          data _null_;
+5               March=0;
+6               April=0;
+7               do year=1901 to 2000;
+8           	    if month(holiday('EASTER',year)) = 3 then March+1;
+9           	    else if month(holiday('EASTER',year)) = 4 then April+1;
+10          	 end;
+11          	 putlog '# of Sundays by Month: ' March= 'versus ' April=;
+12         run;
+# of Sundays by Month: March=22 versus April=78
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

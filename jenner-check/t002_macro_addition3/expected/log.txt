@@ -1,0 +1,104 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /*  There is a compiled macro in your library that takes 3 arguments (a b c), and
+5          	creates 3 values (add1 add2 add3). When the arguments are all non-missing the
+6          	values are all the same and equals to the total of the arguments, but not if
+7          	one or more arguments are missing. Can you recreate the macro code? */
+8
+9          options mprint symbolgen;
+10
+11         %macro addition3(a=, b=, c=);
+12         	add1=&a + &b + &c;
+13         	add2=sum(&a, &b, &c);
+14         	add3=mean(&a, &b, &c)*count(%nrstr("mean(&a, &b, &c)"), %nrstr("&"));
+15         %mend;
+16
+17         DATA _NULL_;
+18         	%addition3(a=1, b=5, c=9);
+19         	PUT add1=add2=add3=;
+20         	/*add1=15 add2=15 add3=15*/
+21
+22              %addition3(a=4, b=2, c=.);
+23         	PUT add1=add2=add3=;
+24         	/*add1=. add2=6 add3=9*/
+25
+26              %addition3(a=., b=7, c=.);
+27         	PUT add1=add2=add3=;
+28         	/*add1=. add2=7 add3=21*/
+29         run;
+SYMBOLGEN:  Macro variable A resolves to 1
+SYMBOLGEN:  Macro variable B resolves to 5
+SYMBOLGEN:  Macro variable C resolves to 9
+MPRINT(ADDITION3):   add1=1 + 5 + 9;
+SYMBOLGEN:  Macro variable A resolves to 1
+SYMBOLGEN:  Macro variable B resolves to 5
+SYMBOLGEN:  Macro variable C resolves to 9
+MPRINT(ADDITION3):   add2=sum(1, 5, 9);
+SYMBOLGEN:  Macro variable A resolves to 1
+SYMBOLGEN:  Macro variable B resolves to 5
+SYMBOLGEN:  Macro variable C resolves to 9
+MPRINT(ADDITION3):   add3=mean(1, 5, 9)*count("mean(&a, &b, &c)", "&");
+SYMBOLGEN:  Macro variable A resolves to 4
+SYMBOLGEN:  Macro variable B resolves to 2
+SYMBOLGEN:  Macro variable C resolves to .
+MPRINT(ADDITION3):   add1=4 + 2 + .;
+SYMBOLGEN:  Macro variable A resolves to 4
+SYMBOLGEN:  Macro variable B resolves to 2
+SYMBOLGEN:  Macro variable C resolves to .
+MPRINT(ADDITION3):   add2=sum(4, 2, .);
+SYMBOLGEN:  Macro variable A resolves to 4
+SYMBOLGEN:  Macro variable B resolves to 2
+SYMBOLGEN:  Macro variable C resolves to .
+MPRINT(ADDITION3):   add3=mean(4, 2, .)*count("mean(&a, &b, &c)", "&");
+SYMBOLGEN:  Macro variable A resolves to .
+SYMBOLGEN:  Macro variable B resolves to 7
+SYMBOLGEN:  Macro variable C resolves to .
+MPRINT(ADDITION3):   add1=. + 7 + .;
+SYMBOLGEN:  Macro variable A resolves to .
+SYMBOLGEN:  Macro variable B resolves to 7
+SYMBOLGEN:  Macro variable C resolves to .
+MPRINT(ADDITION3):   add2=sum(., 7, .);
+SYMBOLGEN:  Macro variable A resolves to .
+SYMBOLGEN:  Macro variable B resolves to 7
+SYMBOLGEN:  Macro variable C resolves to .
+MPRINT(ADDITION3):   add3=mean(., 7, .)*count("mean(&a, &b, &c)", "&");
+add1=15 add2=15 add3=15
+add1=. add2=6 add3=9
+add1=. add2=7 add3=21
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+30
+31         data _null_;
+32         	%addition3(a=., b=6, c=2);
+33         	PUT add1=add2=add3=;
+34         	/*add1=. add2=8 add3=12*/
+35         RUN;
+SYMBOLGEN:  Macro variable A resolves to .
+SYMBOLGEN:  Macro variable B resolves to 6
+SYMBOLGEN:  Macro variable C resolves to 2
+MPRINT(ADDITION3):   add1=. + 6 + 2;
+SYMBOLGEN:  Macro variable A resolves to .
+SYMBOLGEN:  Macro variable B resolves to 6
+SYMBOLGEN:  Macro variable C resolves to 2
+MPRINT(ADDITION3):   add2=sum(., 6, 2);
+SYMBOLGEN:  Macro variable A resolves to .
+SYMBOLGEN:  Macro variable B resolves to 6
+SYMBOLGEN:  Macro variable C resolves to 2
+MPRINT(ADDITION3):   add3=mean(., 6, 2)*count("mean(&a, &b, &c)", "&");
+add1=. add2=8 add3=12
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

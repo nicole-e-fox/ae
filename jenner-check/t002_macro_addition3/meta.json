@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_macro_addition3",
+  "source_file": "ae_20201028.sas",
+  "source_blob_sha": "f5ead083b59721d8b45d569ac04f83cd5f63d0c1",
+  "source_commit": "f47d6a0cdfd8a33894eefac0301b0b7443f4dfd2",
+  "notes": "The addition3 macro compared across missing-value cases. Unmodified."
+}

@@ -1,0 +1,136 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /*
+5          You've just been asked by your CFO to provide a list of your
+6          biggest customers and how much they spend within a 2 month period.
+7          Please create the code to show the 60 days rolling sum of the
+8          transaction amount by customer ID using the table below:
+9          */
+10
+11         options nocenter;
+12
+13         data transactions ;
+14         input id  trn_date :date9. amount;
+15         format trn_date date9.;
+16         cards;
+39         ;
+40         run;
+
+NOTE: The data set WORK.TRANSACTIONS has 22 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+41
+42         proc summary data=transactions nway;
+43              class id trn_date;
+44              var amount;
+45              output out=sumz1(drop=_TYPE_ _FREQ_) sum=;
+46         run;
+NOTE: The data set WORK.SUMZ1 has 21 observations and 3 variables.
+NOTE: PROCEDURE SUMMARY used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+47
+48         proc sql;
+49              create table tx as
+50         	 select a.id, a.trn_date, a.amount as tx_amount, sum(b.amount) as roll60d_amount
+51         	 from sumz1 as a
+52         	 left join transactions as b on a.id = b.id
+53         	      and a.trn_date - 60 <= b.trn_date <= a.trn_date
+54         	 group by a.id, a.trn_date, a.amount
+55         	 order by a.id, a.trn_date;
+56         quit;
+NOTE: Table WORK.TX created, with 21 rows and 4 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+57
+58         proc summary data=tx nway;
+59              class id;
+60              var tx_amount roll60d_amount;
+61              output out=sumz(drop=_TYPE_ _FREQ_) sum(tx_amount)= mean(roll60d_amount)=;
+62         run;
+NOTE: The data set WORK.SUMZ has 3 observations and 3 variables.
+NOTE: PROCEDURE SUMMARY used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+63
+64         proc sort data=sumz;
+65              by descending tx_amount;
+66         run;
+NOTE: There were 3 observations read from the data set WORK.SUMZ.
+NOTE: The data set WORK.SUMZ has 3 observations and 3 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+67
+68         proc datasets library=work nodetails nolist;
+69              modify sumz;
+70                     format roll60d_amount tx_amount dollar8.2;
+71                     label roll60d_amount = 'Average Spending by Customer in a 60-Day Perid'
+72                           tx_amount      = 'Sum of Customer Spend'
+73                           id             = 'Customer ID';
+74              modify tx;
+75                     label id             = 'Customer ID'
+76                           trn_date       = 'Transaction Date'
+77                           tx_amount      = 'Transaction Amount'
+78                           roll60d_amount = 'Rolling 60 Day Customer Spend';
+79         quit;
+NOTE: MODIFY was successful for WORK.SUMZ.DATA.
+NOTE: MODIFY was successful for WORK.TX.DATA.
+NOTE: PROCEDURE DATASETS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+80
+81         title 'Customer Summary';
+82         title2 '(Sorted by Lifetime Spend)';
+83         proc print data=sumz noobs label;
+84         run;
+
+NOTE: There were 3 observations read from the data set WORK.SUMZ.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+85
+86         title 'Transaction History';
+87         title2;
+88         proc print data=tx noobs label;
+89         by id;
+90         run;
+
+NOTE: There were 21 observations read from the data set WORK.TX.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+91
+92         title;
+93         proc datasets library=work nodetails nolist kill;
+94         quit;
+NOTE: Deleting WORK.SUMZ (memtype=DATA).
+NOTE: Deleting WORK.SUMZ1 (memtype=DATA).
+NOTE: Deleting WORK.TRANSACTIONS (memtype=DATA).
+NOTE: Deleting WORK.TX (memtype=DATA).
+NOTE: PROCEDURE DATASETS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+95
